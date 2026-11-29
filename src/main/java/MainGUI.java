@@ -1,27 +1,29 @@
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.*;
+import java.util.List;
 
 public class MainGUI {
-    private Inventario inventario;
+    private final Inventario inventario;
+    private final JFrame frame;
+    private final JTextArea areaTexto;
 
     public MainGUI() {
         inventario = new Inventario();
         inventario.agregarProducto(new Producto(101, "Laptop", 5, 1200.00));
         inventario.agregarProducto(new Producto(102, "Mouse", 50, 25.50));
 
-        JFrame frame = new JFrame("Gestor de Inventario");
-        frame.setSize(500, 400);
+        frame = new JFrame("Gestor de Inventario");
+        frame.setSize(520, 400);
+        frame.setLocationRelativeTo(null);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setLayout(new BorderLayout());
+        frame.setLayout(new BorderLayout(8, 8));
 
-        JTextArea areaTexto = new JTextArea();
+        areaTexto = new JTextArea();
         areaTexto.setEditable(false);
-        JScrollPane scroll = new JScrollPane(areaTexto);
+        areaTexto.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
+        frame.add(new JScrollPane(areaTexto), BorderLayout.CENTER);
 
-        JPanel panelBotones = new JPanel();
-        panelBotones.setLayout(new GridLayout(3, 2, 5, 5));
-
+        JPanel panelBotones = new JPanel(new GridLayout(3, 2, 6, 6));
         JButton listarBtn = new JButton("Listar productos");
         JButton agregarBtn = new JButton("Agregar producto");
         JButton actualizarCantidadBtn = new JButton("Actualizar cantidad");
@@ -35,64 +37,103 @@ public class MainGUI {
         panelBotones.add(actualizarPrecioBtn);
         panelBotones.add(eliminarBtn);
         panelBotones.add(salirBtn);
-
-        frame.add(scroll, BorderLayout.CENTER);
         frame.add(panelBotones, BorderLayout.SOUTH);
-        frame.setVisible(true);
 
-        // Listar productos
-        listarBtn.addActionListener(e -> {
-            StringBuilder sb = new StringBuilder();
-            for (Producto p : inventario.listaProductos) {
-                sb.append(p).append("\n");
-            }
-            areaTexto.setText(sb.toString());
-        });
-
-        // Salir
+        listarBtn.addActionListener(e -> refrescarLista());
         salirBtn.addActionListener(e -> frame.dispose());
 
-        // Para los botones de agregar, actualizar y eliminar puedes usar JOptionPane para pedir datos
         agregarBtn.addActionListener(e -> {
             try {
-                int id = Integer.parseInt(JOptionPane.showInputDialog(frame, "ID:"));
-                String nombre = JOptionPane.showInputDialog(frame, "Nombre:");
-                int cantidad = Integer.parseInt(JOptionPane.showInputDialog(frame, "Cantidad:"));
-                double precio = Double.parseDouble(JOptionPane.showInputDialog(frame, "Precio:"));
-                inventario.agregarProducto(new Producto(id, nombre, cantidad, precio));
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(frame, "Entrada inválida", "Error", JOptionPane.ERROR_MESSAGE);
+                String idStr = pedirDato("ID:");
+                if (idStr == null) return;
+                String nombre = pedirDato("Nombre:");
+                if (nombre == null) return;
+                String cantStr = pedirDato("Cantidad:");
+                if (cantStr == null) return;
+                String precioStr = pedirDato("Precio:");
+                if (precioStr == null) return;
+
+                inventario.agregarProducto(new Producto(
+                    Integer.parseInt(idStr.trim()),
+                    nombre,
+                    Integer.parseInt(cantStr.trim()),
+                    Double.parseDouble(precioStr.trim())
+                ));
+                refrescarLista();
+            } catch (IllegalArgumentException ex) {
+                mostrarError(ex.getMessage());
             }
         });
 
         actualizarCantidadBtn.addActionListener(e -> {
             try {
-                int id = Integer.parseInt(JOptionPane.showInputDialog(frame, "ID del producto:"));
-                int cantidad = Integer.parseInt(JOptionPane.showInputDialog(frame, "Nueva cantidad:"));
-                inventario.actualizarCantidad(id, cantidad);
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(frame, "Entrada inválida", "Error", JOptionPane.ERROR_MESSAGE);
+                String idStr = pedirDato("ID del producto:");
+                if (idStr == null) return;
+                String cantStr = pedirDato("Nueva cantidad:");
+                if (cantStr == null) return;
+                if (!inventario.actualizarCantidad(Integer.parseInt(idStr.trim()), Integer.parseInt(cantStr.trim()))) {
+                    mostrarError("Producto no encontrado.");
+                    return;
+                }
+                refrescarLista();
+            } catch (IllegalArgumentException ex) {
+                mostrarError(ex.getMessage());
             }
         });
 
         actualizarPrecioBtn.addActionListener(e -> {
             try {
-                int id = Integer.parseInt(JOptionPane.showInputDialog(frame, "ID del producto:"));
-                double precio = Double.parseDouble(JOptionPane.showInputDialog(frame, "Nuevo precio:"));
-                inventario.actualizarPrecio(id, precio);
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(frame, "Entrada inválida", "Error", JOptionPane.ERROR_MESSAGE);
+                String idStr = pedirDato("ID del producto:");
+                if (idStr == null) return;
+                String precioStr = pedirDato("Nuevo precio:");
+                if (precioStr == null) return;
+                if (!inventario.actualizarPrecio(Integer.parseInt(idStr.trim()), Double.parseDouble(precioStr.trim()))) {
+                    mostrarError("Producto no encontrado.");
+                    return;
+                }
+                refrescarLista();
+            } catch (IllegalArgumentException ex) {
+                mostrarError(ex.getMessage());
             }
         });
 
         eliminarBtn.addActionListener(e -> {
             try {
-                int id = Integer.parseInt(JOptionPane.showInputDialog(frame, "ID del producto a eliminar:"));
-                inventario.eliminarProducto(id);
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(frame, "Entrada inválida", "Error", JOptionPane.ERROR_MESSAGE);
+                String idStr = pedirDato("ID del producto a eliminar:");
+                if (idStr == null) return;
+                if (!inventario.eliminarProducto(Integer.parseInt(idStr.trim()))) {
+                    mostrarError("Producto no encontrado.");
+                    return;
+                }
+                refrescarLista();
+            } catch (NumberFormatException ex) {
+                mostrarError("ID invalido.");
             }
         });
+
+        refrescarLista();
+        frame.setVisible(true);
+    }
+
+    private String pedirDato(String mensaje) {
+        return JOptionPane.showInputDialog(frame, mensaje);
+    }
+
+    private void mostrarError(String mensaje) {
+        JOptionPane.showMessageDialog(frame, mensaje, "Error", JOptionPane.ERROR_MESSAGE);
+    }
+
+    private void refrescarLista() {
+        List<Producto> productos = inventario.getProductos();
+        if (productos.isEmpty()) {
+            areaTexto.setText("El inventario esta vacio.");
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Producto p : productos) {
+            sb.append(p).append("\n");
+        }
+        areaTexto.setText(sb.toString());
     }
 
     public static void main(String[] args) {

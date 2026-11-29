@@ -1,34 +1,24 @@
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class Inventario {
-    private List<Producto> listaProductos;
+    private final List<Producto> listaProductos;
 
     public Inventario() {
         this.listaProductos = new ArrayList<>();
     }
 
-    // CREATE
     public void agregarProducto(Producto producto) {
+        if (producto == null) throw new IllegalArgumentException("El producto no puede ser nulo.");
         if (buscarProducto(producto.getId()) != null) {
-            System.out.println("❌ Error: Ya existe un producto con ID " + producto.getId());
-            return;
+            throw new IllegalArgumentException("Ya existe un producto con ID " + producto.getId() + ".");
         }
         listaProductos.add(producto);
-        System.out.println("✅ Producto agregado: " + producto.getNombre());
     }
 
-    // READ
-    public void listarProductos() {
-        if (listaProductos.isEmpty()) {
-            System.out.println("El inventario está vacío.");
-            return;
-        }
-        System.out.println("\n--- INVENTARIO ACTUAL ---");
-        for (Producto p : listaProductos) {
-            System.out.println(p);
-        }
-        System.out.println("-------------------------");
+    public List<Producto> getProductos() {
+        return Collections.unmodifiableList(listaProductos);
     }
 
     public Producto buscarProducto(int id) {
@@ -38,46 +28,23 @@ public class Inventario {
         return null;
     }
 
-    // UPDATE
-    public void actualizarCantidad(int id, int nuevaCantidad) {
-        if (nuevaCantidad < 0) {
-            System.out.println("❌ Error: La cantidad no puede ser negativa.");
-            return;
-        }
+    public boolean actualizarCantidad(int id, int nuevaCantidad) {
+        if (nuevaCantidad < 0) throw new IllegalArgumentException("La cantidad no puede ser negativa.");
         Producto p = buscarProducto(id);
-        if (p != null) {
-            p.setCantidad(nuevaCantidad);
-            System.out.println("✅ Cantidad de " + p.getNombre() + " actualizada a " + nuevaCantidad);
-        } else {
-            System.out.println("❌ Producto con ID " + id + " no encontrado.");
-        }
+        if (p == null) return false;
+        p.setCantidad(nuevaCantidad);
+        return true;
     }
 
-    public void actualizarPrecio(int id, double nuevoPrecio) {
-        if (nuevoPrecio < 0) {
-            System.out.println("❌ Error: El precio no puede ser negativo.");
-            return;
-        }
+    public boolean actualizarPrecio(int id, double nuevoPrecio) {
+        if (nuevoPrecio < 0) throw new IllegalArgumentException("El precio no puede ser negativo.");
         Producto p = buscarProducto(id);
-        if (p != null) {
-            p.setPrecio(nuevoPrecio);
-            System.out.println("✅ Precio de " + p.getNombre() + " actualizado a $" + String.format("%.2f", nuevoPrecio));
-        } else {
-            System.out.println("❌ Producto con ID " + id + " no encontrado.");
-        }
+        if (p == null) return false;
+        p.setPrecio(nuevoPrecio);
+        return true;
     }
 
-    // DELETE
-    public void eliminarProducto(int id) {
-        for (int i = 0; i < listaProductos.size(); i++) {
-            if (listaProductos.get(i).getId() == id) {
-                String nombre = listaProductos.get(i).getNombre();
-                listaProductos.remove(i);
-                System.out.println("🗑️ Producto eliminado: " + nombre);
-                return;
-            }
-        }
-        System.out.println("❌ Producto con ID " + id + " no encontrado.");
+    public boolean eliminarProducto(int id) {
+        return listaProductos.removeIf(p -> p.getId() == id);
     }
 }
-

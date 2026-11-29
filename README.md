@@ -1,15 +1,19 @@
-# My Java Project
+# Inventory Manager (Java CLI & Swing GUI)
 
-This is a simple demonstration project structured for Java development.
+Object-oriented inventory management system built in **Java 17**, providing both a command-line interface (`Main`) and a desktop graphical interface (`MainGUI`) over a shared domain layer.
 
-## Project Structure
+## Architecture
+- `Producto.java`: Encapsulated domain entity with domain validation (`IllegalArgumentException`) on ID, name, stock quantity, and unit price.
+- `Inventario.java`: Service/repository layer managing CRUD operations in memory and exposing read-only views (`Collections.unmodifiableList`).
+- `Main.java`: Interactive console interface with safe numeric input parsing.
+- `MainGUI.java`: Java Swing desktop application with live inventory view and modal input dialogs.
 
-The main application source code is located in: `src/main/java/`
+## Build & Run
+```bash
+javac -d out src/main/java/*.java
+java -cp out Main
+java -cp out MainGUI
+```
 
-## How to Run (Local Setup)
-
-This project follows the standard Maven/Gradle directory structure. To run this project locally, you would typically:
-
-1.  Clone the repository to your machine.
-2.  Import the project into an IDE (e.g., IntelliJ, Eclipse, VS Code).
-3.  Compile and run the `Main.java` file.
+## Author
+**Santiago Isaza Lema** — [@santisazalema](https://github.com/santisazalema)

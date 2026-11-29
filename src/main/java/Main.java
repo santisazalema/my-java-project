@@ -1,43 +1,34 @@
+import java.util.List;
 import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
         Inventario inventario = new Inventario();
-        Scanner scanner = new Scanner(System.in);
-        int opcion = 0;
-
-        // Datos iniciales
         inventario.agregarProducto(new Producto(101, "Laptop", 5, 1200.00));
         inventario.agregarProducto(new Producto(102, "Mouse", 50, 25.50));
 
-        System.out.println("--- GESTOR DE INVENTARIO ---");
+        try (Scanner scanner = new Scanner(System.in)) {
+            int opcion = 0;
+            System.out.println("--- GESTOR DE INVENTARIO ---");
 
-        while (opcion != 6) {
-            mostrarMenu();
-            try {
-                System.out.print("Ingrese su opción: ");
-                opcion = scanner.nextInt();
-                scanner.nextLine(); // limpiar buffer
-
+            while (opcion != 6) {
+                mostrarMenu();
+                opcion = leerEntero(scanner, "Ingrese su opcion: ");
                 switch (opcion) {
-                    case 1 -> inventario.listarProductos();
+                    case 1 -> listarProductos(inventario);
                     case 2 -> agregarNuevoProducto(inventario, scanner);
                     case 3 -> actualizarCantidadProducto(inventario, scanner);
                     case 4 -> actualizarPrecioProducto(inventario, scanner);
                     case 5 -> eliminarProducto(inventario, scanner);
-                    case 6 -> System.out.println("👋 Saliendo del sistema. ¡Gracias!");
-                    default -> System.out.println("❌ Opción no válida. Intente de nuevo.");
+                    case 6 -> System.out.println("Saliendo del sistema.");
+                    default -> System.out.println("Opcion no valida. Intente de nuevo.");
                 }
-            } catch (Exception e) {
-                System.out.println("❌ Error: Ingrese solo números.");
-                scanner.nextLine(); // limpiar entrada inválida
             }
         }
-        scanner.close();
     }
 
     private static void mostrarMenu() {
-        System.out.println("\n[MENÚ]");
+        System.out.println("\n[MENU]");
         System.out.println("1. Listar todos los productos");
         System.out.println("2. Agregar nuevo producto");
         System.out.println("3. Actualizar cantidad de producto");
@@ -46,52 +37,87 @@ public class Main {
         System.out.println("6. Salir");
     }
 
+    private static void listarProductos(Inventario inventario) {
+        List<Producto> productos = inventario.getProductos();
+        if (productos.isEmpty()) {
+            System.out.println("El inventario esta vacio.");
+            return;
+        }
+        System.out.println("\n--- INVENTARIO ACTUAL ---");
+        productos.forEach(System.out::println);
+        System.out.println("-------------------------");
+    }
+
     private static void agregarNuevoProducto(Inventario inventario, Scanner scanner) {
         try {
-            System.out.print("ID: ");
-            int id = scanner.nextInt();
-            scanner.nextLine();
-
+            int id = leerEntero(scanner, "ID: ");
             System.out.print("Nombre: ");
             String nombre = scanner.nextLine();
-
-            System.out.print("Cantidad: ");
-            int cantidad = scanner.nextInt();
-
-            System.out.print("Precio: ");
-            double precio = scanner.nextDouble();
-
-            if (cantidad < 0 || precio < 0) {
-                System.out.println("❌ Cantidad y precio deben ser positivos.");
-                return;
-            }
-
+            int cantidad = leerEntero(scanner, "Cantidad: ");
+            double precio = leerDecimal(scanner, "Precio: ");
             inventario.agregarProducto(new Producto(id, nombre, cantidad, precio));
-        } catch (Exception e) {
-            System.out.println("❌ Error: Entrada inválida.");
-            scanner.nextLine();
+            System.out.println("Producto agregado correctamente.");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
         }
     }
 
     private static void actualizarCantidadProducto(Inventario inventario, Scanner scanner) {
-        System.out.print("Ingrese ID del producto a actualizar: ");
-        int id = scanner.nextInt();
-        System.out.print("Nueva cantidad: ");
-        int cantidad = scanner.nextInt();
-        inventario.actualizarCantidad(id, cantidad);
+        try {
+            int id = leerEntero(scanner, "ID del producto: ");
+            int cantidad = leerEntero(scanner, "Nueva cantidad: ");
+            if (inventario.actualizarCantidad(id, cantidad)) {
+                System.out.println("Cantidad actualizada.");
+            } else {
+                System.out.println("Producto no encontrado.");
+            }
+        } catch (IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
     }
 
     private static void actualizarPrecioProducto(Inventario inventario, Scanner scanner) {
-        System.out.print("Ingrese ID del producto a actualizar: ");
-        int id = scanner.nextInt();
-        System.out.print("Nuevo precio: ");
-        double precio = scanner.nextDouble();
-        inventario.actualizarPrecio(id, precio);
+        try {
+            int id = leerEntero(scanner, "ID del producto: ");
+            double precio = leerDecimal(scanner, "Nuevo precio: ");
+            if (inventario.actualizarPrecio(id, precio)) {
+                System.out.println("Precio actualizado.");
+            } else {
+                System.out.println("Producto no encontrado.");
+            }
+        } catch (IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
     }
 
     private static void eliminarProducto(Inventario inventario, Scanner scanner) {
-        System.out.print("Ingrese ID del producto a eliminar: ");
-        int id = scanner.nextInt();
-        inventario.eliminarProducto(id);
+        int id = leerEntero(scanner, "ID del producto a eliminar: ");
+        if (inventario.eliminarProducto(id)) {
+            System.out.println("Producto eliminado.");
+        } else {
+            System.out.println("Producto no encontrado.");
+        }
+    }
+
+    private static int leerEntero(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            try {
+                return Integer.parseInt(scanner.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.println("Entrada invalida. Ingrese un numero entero.");
+            }
+        }
+    }
+
+    private static double leerDecimal(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            try {
+                return Double.parseDouble(scanner.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.println("Entrada invalida. Ingrese un numero valido.");
+            }
+        }
     }
 }
